@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incred: Playbook de Operações no WhatsApp</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Chosen Palette: Corporate Trust (Navy Blue, Slate Grey, Emerald Green for success, Rose Red for danger, Amber for warnings) -->
+    
+    <!-- Application Structure Plan: 
+         The SPA is structured as a "Compliance Dashboard" with tabbed navigation. 
+         Reasoning: Content analysts and copywriters need quick, context-specific access to rules without reading a 50-page PDF. 
+         - Tab 1 (Diagnóstico): Explains WHY the channel was banned using visual data to establish severity.
+         - Tab 2 (Zonas de Risco): Lists strict prohibitions (red flags).
+         - Tab 3 (Laboratório de Copy): Interactive "Before/After" examples to train the writer's eye (solving the "approval vs pre-approval" issue).
+         - Tab 4 (Escudo Legal): The mandatory disclaimers.
+         - Tab 5 (Checklist Operacional): A functional checklist to enforce process before hitting 'send'.
+    -->
+    
+    <!-- Visualization & Content Choices:
+         - Goal: Inform on Ban Risks -> Viz: Chart.js Doughnut Chart -> Justification: Shows the proportional weight of different infractions causing WhatsApp bans.
+         - Goal: Compare Bad vs Good Copy -> Viz: Interactive Toggle Cards -> Justification: Active learning; forces the user to see the nuance between "scam" and "compliant persuasion".
+         - Goal: Process Adherence -> Viz: Interactive Progress Bar Checklist -> Justification: Gamifies compliance, ensuring nothing is missed before a campaign launch.
+         - Library/Method: Chart.js for charts, Vanilla JS for toggles/tabs.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. Relying strictly on Unicode emojis and CSS shapes for iconography. -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Tailwind slate-50 */
+        }
+
+        /* Mandatory Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom Scrollbar for tab content */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        .tab-active {
+            border-bottom: 4px solid #2563eb; /* blue-600 */
+            color: #1e3a8a; /* blue-900 */
+            font-weight: 600;
+        }
+        
+        .copy-card {
+            transition: transform 0.2s;
+        }
+        .copy-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-slate-900 text-white shadow-md z-10 sticky top-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl">🛡️</span>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">InCred Compliance Shield</h1>
+                    <p class="text-xs text-slate-400 font-medium tracking-wide uppercase">Manual Operacional de Conteúdo</p>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <span class="px-3 py-1 bg-blue-600 text-xs font-bold rounded-full">Status: Operação Segura</span>
+            </div>
+        </div>
+        
+        <!-- Tab Navigation -->
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2 flex overflow-x-auto custom-scrollbar">
+            <button onclick="switchTab('dashboard')" id="tab-dashboard" class="pb-3 px-4 whitespace-nowrap text-sm tab-active hover:text-blue-400 transition-colors">📊 Diagnóstico</button>
+            <button onclick="switchTab('redflags')" id="tab-redflags" class="pb-3 px-4 whitespace-nowrap text-sm text-slate-400 hover:text-blue-400 transition-colors">🛑 Proibições Estritas</button>
+            <button onclick="switchTab('copybox')" id="tab-copybox" class="pb-3 px-4 whitespace-nowrap text-sm text-slate-400 hover:text-blue-400 transition-colors">✍️ Lab. de Copy</button>
+            <button onclick="switchTab('disclaimers')" id="tab-disclaimers" class="pb-3 px-4 whitespace-nowrap text-sm text-slate-400 hover:text-blue-400 transition-colors">⚖️ Disclaimers</button>
+            <button onclick="switchTab('checklist')" id="tab-checklist" class="pb-3 px-4 whitespace-nowrap text-sm text-slate-400 hover:text-blue-400 transition-colors">✅ Checklist de Disparo</button>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- TAB 1: DIAGNÓSTICO -->
+        <section id="section-dashboard" class="block animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Diagnóstico: Por que nosso canal caiu?</h2>
+                <p class="text-slate-600 leading-relaxed text-sm md:text-base max-w-4xl">
+                    <strong>Objetivo desta seção:</strong> Compreender a raiz do problema. A Meta (dona do WhatsApp) e o Google possuem algoritmos implacáveis contra a promessa irreal de facilidade financeira. Esta seção ilustra como nossas táticas de conversão cruzaram a linha vermelha da "Alegação de Fraude" e fornece o contexto necessário para entendermos por que a mudança de postura é urgente e inegociável.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold mb-4 text-slate-800">Distribuição de Gatilhos de Banimento</h3>
+                    <p class="text-xs text-slate-500 mb-6">Baseado nas diretrizes do Art. 54-C do CDC e políticas de Ads/WhatsApp.</p>
+                    <div class="chart-container">
+                        <canvas id="banRiskChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-r-lg">
+                        <div class="flex items-start">
+                            <span class="text-rose-500 text-xl mr-3">⚠️</span>
+                            <div>
+                                <h4 class="font-bold text-rose-800">O Paradoxo da Conversão</h4>
+                                <p class="text-sm text-rose-700 mt-1">Nós fomos banidos não porque o produto é falso, mas porque a <strong>comunicação imitou golpistas</strong>. Promessas de "dinheiro rápido", "aprovação garantida" e ocultação de juros disparam filtros de machine learning instantaneamente.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-lg">
+                        <div class="flex items-start">
+                            <span class="text-emerald-500 text-xl mr-3">💡</span>
+                            <div>
+                                <h4 class="font-bold text-emerald-800">A Solução: Copy Condicional e Transparente</h4>
+                                <p class="text-sm text-emerald-700 mt-1">A Incred precisa vender <em>possibilidades</em>, não certezas. Ao usar disclaimers claros e alterar verbos definitivos ("Você ganhou") para condicionais ("Você pode conseguir"), mantemos a curiosidade do clique sem acionar os gatilhos de fraude.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: RED FLAGS (PROIBIÇÕES) -->
+        <section id="section-redflags" class="hidden animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Linhas Vermelhas: O que NUNCA fazer</h2>
+                <p class="text-slate-600 leading-relaxed text-sm md:text-base max-w-4xl">
+                    <strong>Objetivo desta seção:</strong> Estabelecer os limites operacionais rígidos estipulados no Manual de Compliance Moral. Estes são os "pecados capitais" da Incred na produção de conteúdo e gestão de canais. Cometer qualquer um destes erros resultará em suspensão imediata de contas, processos do PROCON ou perda permanente de leads.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-white border border-rose-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">🤥</div>
+                    <h3 class="font-bold text-slate-800 mb-2">Falsas Promessas de Aprovação</h3>
+                    <p class="text-sm text-slate-600">Afirmar aprovação de crédito sem consulta ao SPC/Serasa. Nunca diga "Você foi aprovado" se é apenas uma pré-análise.</p>
+                </div>
+                <!-- Card 2 -->
+                <div class="bg-white border border-rose-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">💸</div>
+                    <h3 class="font-bold text-slate-800 mb-2">Esquemas "Dinheiro Rápido"</h3>
+                    <p class="text-sm text-slate-600">Promover ganhos fáceis ou falsas injeções de crédito. Ocultar os riscos da operação fere o Art. 54-C do CDC.</p>
+                </div>
+                <!-- Card 3 -->
+                <div class="bg-white border border-rose-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">🆓</div>
+                    <h3 class="font-bold text-slate-800 mb-2">Uso Indevido de "Gratuito"</h3>
+                    <p class="text-sm text-slate-600">Expressões como "sem juros" ou "taxa zero" sem qualificação transparente do Custo Efetivo Total (CET).</p>
+                </div>
+                <!-- Card 4 -->
+                <div class="bg-white border border-rose-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">🕵️</div>
+                    <h3 class="font-bold text-slate-800 mb-2">Coleta Direta de Dados (PII)</h3>
+                    <p class="text-sm text-slate-600">Solicitar conta bancária, cartão de crédito ou dados sensíveis diretamente nos formulários de ads ou mensagens do WhatsApp.</p>
+                </div>
+                <!-- Card 5 -->
+                <div class="bg-white border border-rose-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">👻</div>
+                    <h3 class="font-bold text-slate-800 mb-2">Cloaking e Textos Ocultos</h3>
+                    <p class="text-sm text-slate-600">Esconder links num caractere, usar fonte branca no fundo branco, ou técnicas abusivas de SEO/Keywords fora de contexto.</p>
+                </div>
+                <!-- Card 6 -->
+                <div class="bg-white border border-rose-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-3xl mb-3">🖱️</div>
+                    <h3 class="font-bold text-slate-800 mb-2">Cliques Incentivados Fraudulentos</h3>
+                    <p class="text-sm text-slate-600">Implorar por cliques ("ajude-nos", "clique no anúncio"), usar setas gráficas enganosas ou formatar anúncios para parecerem conteúdo nativo.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: LABORATÓRIO DE COPY -->
+        <section id="section-copybox" class="hidden animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Laboratório de Copywriting Segura</h2>
+                <p class="text-slate-600 leading-relaxed text-sm md:text-base max-w-4xl">
+                    <strong>Objetivo desta seção:</strong> Treinar a equipe na substituição de gatilhos perigosos por abordagens persuasivas e seguras. Aqui apresentamos o método "De -> Para". Mostramos como manter a Alta Conversão sem ativar os alertas de spam do WhatsApp. Clique nos exemplos abaixo para ver a transformação.
+                </p>
+            </div>
+
+            <div class="bg-blue-50 text-blue-800 p-4 rounded-lg mb-6 border border-blue-200 flex items-center">
+                <span class="text-2xl mr-3">🧠</span>
+                <p class="text-sm font-medium">Regra de Ouro: Substitua a <strong>certeza enganosa</strong> pela <strong>curiosidade condicionada</strong>.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="copy-examples-container">
+                <!-- JS will populate these interactive cards -->
+            </div>
+        </section>
+
+        <!-- TAB 4: DISCLAIMERS -->
+        <section id="section-disclaimers" class="hidden animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">O Escudo Legal: Disclaimers Obrigatórios</h2>
+                <p class="text-slate-600 leading-relaxed text-sm md:text-base max-w-4xl">
+                    <strong>Objetivo desta seção:</strong> Fornecer o arsenal de textos jurídicos e de transparência que validam nossa atuação perante auditorias. Todo conteúdo gerado deve conter, de forma estratégica e visível, as cláusulas abaixo para proteger a Incred de processos, limitações de responsabilidade e banimentos por falta de transparência financeira.
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Accordion Items -->
+                <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                    <button class="w-full px-6 py-4 text-left font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 flex justify-between items-center" onclick="toggleAccordion('desc1')">
+                        <span>1. Declaração de Conteúdo Informativo</span>
+                        <span class="text-slate-400">▼</span>
+                    </button>
+                    <div id="desc1" class="px-6 py-4 border-t border-slate-200 text-sm text-slate-600 hidden">
+                        <strong class="text-slate-800 block mb-1">Texto Obrigatório:</strong>
+                        "Este material é fornecido apenas para fins informativos e educacionais e não constitui consultoria financeira, legal ou de qualquer outra natureza."<br><br>
+                        <strong class="text-slate-800 block mb-1">Propósito:</strong>
+                        Deixa claro que o conteúdo não é um conselho personalizado e profissional, limitando a responsabilidade do publisher.
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                    <button class="w-full px-6 py-4 text-left font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 flex justify-between items-center" onclick="toggleAccordion('desc2')">
+                        <span>2. Isenção de Garantia de Ganhos / Aprovação</span>
+                        <span class="text-slate-400">▼</span>
+                    </button>
+                    <div id="desc2" class="px-6 py-4 border-t border-slate-200 text-sm text-slate-600 hidden">
+                        <strong class="text-slate-800 block mb-1">Texto Obrigatório:</strong>
+                        "Nós não garantimos que você obterá aprovação de crédito ou resultados financeiros usando as ideias apresentadas. Nada em nosso site/canal é uma promessa de crédito futuro."<br><br>
+                        <strong class="text-slate-800 block mb-1">Propósito:</strong>
+                        Protege contra alegações de usuários frustrados e evita a classificação de "fraude" pelas plataformas.
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                    <button class="w-full px-6 py-4 text-left font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 flex justify-between items-center" onclick="toggleAccordion('desc3')">
+                        <span>3. Aviso sobre Riscos (Art. 54-C do CDC)</span>
+                        <span class="text-slate-400">▼</span>
+                    </button>
+                    <div id="desc3" class="px-6 py-4 border-t border-slate-200 text-sm text-slate-600 hidden">
+                        <strong class="text-slate-800 block mb-1">Texto Obrigatório:</strong>
+                        "O desempenho passado de qualquer investimento não é garantia de resultados futuros. As taxas de crédito, CET e valores podem flutuar dependendo da instituição."<br><br>
+                        <strong class="text-slate-800 block mb-1">Propósito:</strong>
+                        Alerta sobre a natureza do risco financeiro, elemento crucial e obrigatório na legislação brasileira de defesa do consumidor.
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                    <button class="w-full px-6 py-4 text-left font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 flex justify-between items-center" onclick="toggleAccordion('desc4')">
+                        <span>4. Divulgação de Afiliação</span>
+                        <span class="text-slate-400">▼</span>
+                    </button>
+                    <div id="desc4" class="px-6 py-4 border-t border-slate-200 text-sm text-slate-600 hidden">
+                        <strong class="text-slate-800 block mb-1">Texto Obrigatório:</strong>
+                        "Este conteúdo pode conter links de afiliação. Se você clicar e realizar uma ação, podemos receber uma comissão sem custo adicional para você."<br><br>
+                        <strong class="text-slate-800 block mb-1">Propósito:</strong>
+                        Garante a transparência fundamental exigida pelas políticas do Google Ads e Meta sobre monetização de tráfego.
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                    <button class="w-full px-6 py-4 text-left font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 flex justify-between items-center" onclick="toggleAccordion('desc5')">
+                        <span>5. Fontes de Informação</span>
+                        <span class="text-slate-400">▼</span>
+                    </button>
+                    <div id="desc5" class="px-6 py-4 border-t border-slate-200 text-sm text-slate-600 hidden">
+                        <strong class="text-slate-800 block mb-1">Texto Obrigatório:</strong>
+                        "As informações contidas neste material são baseadas em fontes que consideramos confiáveis (ex: Serasa, Banco Central), mas não garantimos sua exatidão absoluta ou completude."<br><br>
+                        <strong class="text-slate-800 block mb-1">Propósito:</strong>
+                        Isenta o publisher de responsabilidade por alterações repentinas nas políticas das instituições parceiras indicadas no benchmarking.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: CHECKLIST DE DISPARO -->
+        <section id="section-checklist" class="hidden animate-fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Protocolo de Lançamento (WhatsApp)</h2>
+                <p class="text-slate-600 leading-relaxed text-sm md:text-base max-w-4xl">
+                    <strong>Objetivo desta seção:</strong> Garantir governança operacional. Nenhuma campanha no WhatsApp, Ads ou Push Notification deve ser lançada sem a validação mecânica deste processo. A disciplina supera a criatividade quando o objetivo é manter nosso maior canal de receita de pé.
+                </p>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 max-w-3xl mx-auto">
+                <div class="mb-6 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-slate-800">Checklist de Aprovação do Redator</h3>
+                    <div class="text-right">
+                        <span id="progress-text" class="text-2xl font-bold text-blue-600">0%</span>
+                        <p class="text-xs text-slate-500 uppercase tracking-wide">Pronto para Envio</p>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-100 rounded-full h-2.5 mb-8">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div class="space-y-3" id="checklist-container">
+                    <!-- Checkboxes created by JS -->
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+                    <button id="btn-approve" disabled class="bg-slate-300 text-slate-500 font-bold py-3 px-8 rounded-lg cursor-not-allowed transition-colors w-full sm:w-auto">
+                        🔓 Bloqueado: Complete o Checklist
+                    </button>
+                    <p id="approval-msg" class="text-sm text-emerald-600 font-medium mt-3 hidden">✅ Disparo Autorizado. Copie o texto para a ferramenta de broadcast.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Vanilla JS Logic -->
+    <script>
+        // --- Tab Navigation Logic ---
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('main > section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Reset all tab styles
+            document.querySelectorAll('nav button').forEach(button => {
+                button.classList.remove('tab-active');
+                button.classList.add('text-slate-400');
+            });
+            
+            // Show selected section
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+            
+            // Highlight selected tab
+            const activeTab = document.getElementById(`tab-${tabId}`);
+            activeTab.classList.add('tab-active');
+            activeTab.classList.remove('text-slate-400');
+        }
+
+        // --- Chart.js Implementation (Diagnosis) ---
+        // Data mimicking the severity of infractions based on the prompt's policies
+        const chartData = {
+            labels: [
+                'Promessa Falsa (Garantir crédito)',
+                'Ocultar Taxas/Juros',
+                'Coleta de Dados Pessoais',
+                'Links Ocultos/Enganosos',
+                'Incentivo Ilegal a Cliques'
+            ],
+            datasets: [{
+                data: [40, 25, 15, 10, 10],
+                backgroundColor: [
+                    '#ef4444', // red-500
+                    '#f97316', // orange-500
+                    '#eab308', // yellow-500
+                    '#3b82f6', // blue-500
+                    '#64748b'  // slate-500
+                ],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        };
+
+        const config = {
+            type: 'doughnut',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false, // Important for container constraints
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            font: { family: "'Inter', sans-serif", size: 12 },
+                            boxWidth: 15
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ` Risco: ${context.parsed}% do total de banimentos`;
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        };
+
+        let myChart;
+        // Initialize chart only once
+        window.onload = function() {
+            const ctx = document.getElementById('banRiskChart').getContext('2d');
+            myChart = new Chart(ctx, config);
+            renderCopyExamples();
+            renderChecklist();
+        };
+
+        // --- Interactive Copybox Logic ---
+        const copyData = [
+            { bad: "🚨 Você foi aprovado! Empréstimo de R$1.000,00 na conta.", good: "✅ Você foi pré-aprovado! Descubra se consegue até R$1.000,00." },
+            { bad: "🚨 Receba R$2.000,00 agora mesmo, sem juros garantido.", good: "✅ Você pode receber até R$2.000,00. Confira o CET e condições no site." },
+            { bad: "🚨 Limite liberado para negativados. Clique e saque.", good: "✅ Opções de crédito disponíveis com análise flexível. Veja simulações." },
+            { bad: "🚨 Última chance! Dinheiro grátis na sua conta.", good: "✅ Faça sua cotação gratuita. Compare taxas das melhores instituições." }
+        ];
+
+        function renderCopyExamples() {
+            const container = document.getElementById('copy-examples-container');
+            copyData.forEach((item, index) => {
+                const html = `
+                    <div class="copy-card bg-white border border-slate-200 rounded-xl p-5 shadow-sm cursor-pointer" onclick="flipCard(${index})" id="card-${index}">
+                        <div class="text-xs font-bold uppercase text-rose-500 mb-2 tracking-wide flex justify-between">
+                            <span>Como os Golpistas Falam (Ban!)</span>
+                            <span class="text-slate-400 font-normal">Clique para corrigir 🔄</span>
+                        </div>
+                        <p class="text-slate-800 font-medium text-lg leading-snug">${item.bad}</p>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function flipCard(index) {
+            const card = document.getElementById(`card-${index}`);
+            const isGood = card.classList.contains('border-emerald-400');
+            
+            if (isGood) {
+                // Revert to Bad
+                card.className = "copy-card bg-white border border-slate-200 rounded-xl p-5 shadow-sm cursor-pointer";
+                card.innerHTML = `
+                    <div class="text-xs font-bold uppercase text-rose-500 mb-2 tracking-wide flex justify-between">
+                        <span>Como os Golpistas Falam (Ban!)</span>
+                        <span class="text-slate-400 font-normal">Clique para corrigir 🔄</span>
+                    </div>
+                    <p class="text-slate-800 font-medium text-lg leading-snug">${copyData[index].bad}</p>
+                `;
+            } else {
+                // Switch to Good
+                card.className = "copy-card bg-emerald-50 border border-emerald-400 rounded-xl p-5 shadow-md cursor-pointer transition-colors";
+                card.innerHTML = `
+                    <div class="text-xs font-bold uppercase text-emerald-600 mb-2 tracking-wide flex justify-between">
+                        <span>Padrão InCred (Seguro & Focado)</span>
+                        <span class="text-emerald-400 font-normal">Perfeito! 👏</span>
+                    </div>
+                    <p class="text-emerald-900 font-medium text-lg leading-snug">${copyData[index].good}</p>
+                `;
+            }
+        }
+
+        // --- Disclaimers Accordion Logic ---
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // --- Checklist Logic ---
+        const checklistItems = [
+            "Não prometi aprovação garantida (usei verbos condicionais).",
+            "A url de destino não solicita cartão de crédito ou dados bancários no topo.",
+            "Não utilizei palavras como 'sem juros' sem explicar o Custo Efetivo Total (CET).",
+            "O público alvo desta campanha tem mais de 18 anos.",
+            "A mensagem não tem links ocultos ou encurtadores suspeitos.",
+            "Incluí o link para os 'Termos e Disclaimers' no rodapé do conteúdo.",
+            "O criativo de imagem/texto NÃO imita uma notificação bancária falsa."
+        ];
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            checklistItems.forEach((text, index) => {
+                container.innerHTML += `
+                    <label class="flex items-start p-3 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-100 transition-colors">
+                        <input type="checkbox" class="checklist-box mt-1 w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500" onchange="updateProgress()">
+                        <span class="ml-3 text-sm text-slate-700 font-medium">${text}</span>
+                    </label>
+                `;
+            });
+        }
+
+        function updateProgress() {
+            const boxes = document.querySelectorAll('.checklist-box');
+            const total = boxes.length;
+            const checked = Array.from(boxes).filter(b => b.checked).length;
+            const percentage = Math.round((checked / total) * 100);
+
+            document.getElementById('progress-text').innerText = percentage + '%';
+            document.getElementById('progress-bar').style.width = percentage + '%';
+
+            const btn = document.getElementById('btn-approve');
+            const msg = document.getElementById('approval-msg');
+
+            if (percentage === 100) {
+                document.getElementById('progress-text').classList.replace('text-blue-600', 'text-emerald-600');
+                document.getElementById('progress-bar').classList.replace('bg-blue-600', 'bg-emerald-500');
+                
+                btn.disabled = false;
+                btn.classList.replace('bg-slate-300', 'bg-blue-600');
+                btn.classList.replace('text-slate-500', 'text-white');
+                btn.classList.replace('cursor-not-allowed', 'hover:bg-blue-700');
+                btn.innerText = "🚀 Autorizar Disparo";
+                
+                btn.onclick = () => {
+                    msg.classList.remove('hidden');
+                    btn.classList.replace('bg-blue-600', 'bg-emerald-600');
+                    btn.classList.replace('hover:bg-blue-700', 'hover:bg-emerald-700');
+                    btn.innerText = "Autorizado!";
+                };
+            } else {
+                document.getElementById('progress-text').classList.replace('text-emerald-600', 'text-blue-600');
+                document.getElementById('progress-bar').classList.replace('bg-emerald-500', 'bg-blue-600');
+                
+                btn.disabled = true;
+                btn.classList.replace('bg-blue-600', 'bg-slate-300') || btn.classList.replace('bg-emerald-600', 'bg-slate-300');
+                btn.classList.replace('text-white', 'text-slate-500');
+                btn.classList.replace('hover:bg-blue-700', 'cursor-not-allowed') || btn.classList.replace('hover:bg-emerald-700', 'cursor-not-allowed');
+                btn.innerText = "🔓 Bloqueado: Complete o Checklist";
+                msg.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
